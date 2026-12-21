@@ -1,0 +1,14 @@
+-- The host only reads a completed child's stdout. Host failures are distinct.
+def Reply : Type 0 := Prod ExitCode Bytes
+
+def classifyProcess : ProcResult -> Reply := fun r => fold (fun code out _ => boolIf (intEq (natToInt code) 0) (pair (exitCodeOf 0) out) (boolIf (intEq (natToInt code) 1) (pair (exitCodeOf 1) out) (boolIf (intEq (natToInt code) 2) (pair (exitCodeOf 2) out) (boolIf (intEq (natToInt code) 101) (pair (exitCodeOf 101) out) (pair (exitCodeOf 125) b""))))) (fun _ _ _ => pair (exitCodeOf 125) b"") (fun _ => pair (exitCodeOf 126) b"") (fun _ _ => pair (exitCodeOf 124) b"") (pair (exitCodeOf 127) b"") r
+
+def processCases : Path (List Reply) (map classifyProcess [procExited 0 b"ok" b"", procExited 1 b"refused" b"err", procExited 101 b"test" b"", procTimedOut b"partial" b"", procSignaled 9 b"partial" b"", procSpawnFailed (fsErrOfCode 2), procOver]) [pair (exitCodeOf 0) b"ok", pair (exitCodeOf 1) b"refused", pair (exitCodeOf 101) b"test", pair (exitCodeOf 124) b"", pair (exitCodeOf 125) b"", pair (exitCodeOf 126) b"", pair (exitCodeOf 127) b""] := refl
+
+def forward : Reply -> Script ExitCode := fun result => scriptBind (Result StdioErr Unit) ExitCode (writeStdout (second result)) (fun status => scriptPure ExitCode (resultCase StdioErr Unit ExitCode (fun _ => exitCodeOf 125) (fun _ => first result) status))
+
+def runBounded : Option CmdSpec -> Script ExitCode := fun spec => option (scriptPure ExitCode (exitCodeOf 126)) (fun c => scriptBind ProcResult ExitCode (procRun c b"") (fun result => forward (classifyProcess result))) spec
+
+def missingCommand : Path (Script ExitCode) (runBounded none) (scriptPure ExitCode (exitCodeOf 126)) := refl
+
+def main : Entry := entryOf 2359296 0 (scriptBind (List Bytes) ExitCode argv (fun args => runBounded (cmdSpec args (durationOf 30000000000) 2097152 262144))) (fun _ => exit ExitCode (exitCodeOf 130))

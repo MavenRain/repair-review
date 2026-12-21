@@ -1,0 +1,36 @@
+-- Review evidence is advisory. A matching finding and a healthy control
+-- are prerequisites for drawing any conclusion from a mutation run.
+def ReviewBinding : Type 0 := Prod Flag (Prod Flag Flag)
+def ReviewEvidence : Type 0 := Prod ReviewBinding (List MutationVerdict)
+def ReviewState : Type 0 := Option Flag
+def openReview : ReviewState := none
+def alternativesRemain : ReviewState := some flagNo
+def testedAlternativesRefuted : ReviewState := some flagYes
+def combineReview : MutationVerdict -> ReviewState -> ReviewState := fun verdict rest =>
+  either (fun _ => rest) (fun other =>
+    either (fun _ => option openReview (fun _ => alternativesRemain) rest)
+           (fun _ => openReview) other) verdict
+
+def assessSet : List MutationVerdict -> ReviewState := fun rows =>
+  flagIf (fold (fun _ _ => flagYes) flagNo rows)
+    (fold combineReview testedAlternativesRefuted rows) openReview
+
+def reviewState : ReviewEvidence -> ReviewState := fun e =>
+  flagIf (first (first e))
+    (flagIf (first (second (first e)))
+      (flagIf (second (second (first e))) (assessSet (second e)) openReview)
+      openReview) openReview
+
+def completeBinding : ReviewBinding := pair flagYes (pair flagYes flagYes)
+def testedSet : List MutationVerdict := cons killedMutant nil
+law def reviewRequiresEvidence : Path (List ReviewState)
+  (map reviewState
+    (cons (pair completeBinding testedSet)
+    (cons (pair completeBinding (cons survivor testedSet))
+    (cons (pair completeBinding (cons survivor (cons unresolvedTrial testedSet)))
+    (cons (pair completeBinding nil)
+    (cons (pair (pair flagNo (pair flagYes flagYes)) testedSet)
+    (cons (pair (pair flagYes (pair flagNo flagYes)) testedSet)
+    (cons (pair (pair flagYes (pair flagYes flagNo)) testedSet) nil))))))))
+  (cons testedAlternativesRefuted (cons alternativesRemain (cons openReview
+    (cons openReview (cons openReview (cons openReview (cons openReview nil))))))) := refl

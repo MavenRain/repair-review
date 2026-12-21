@@ -1,0 +1,12 @@
+-- Observe admission at the writer and reader of one bounded batch.
+def BatchCount : Type 0 := Fin 4294967296
+def BatchDecisions : Type 0 := Prod Flag Flag
+def batchAdmission : BatchCount -> BatchCount -> BatchDecisions :=
+  fun cap n =>
+    pair (natLe (finValue 4294967296 n) (finValue 4294967296 cap))
+         (natLe (finValue 4294967296 n) (finValue 4294967296 cap))
+
+law def batchBoundaries : Path (List BatchDecisions)
+  (map (batchAdmission 10) (cons 9 (cons 10 (cons 11 nil))))
+  (cons (pair flagYes flagYes) (cons (pair flagYes flagYes)
+    (cons (pair flagNo flagNo) nil))) := refl

@@ -1,0 +1,8 @@
+-- Failure to fit is distinct from every word, including zero.
+def CheckedSum : Type 0 := Option Nat
+def sumIfFits : Nat -> Nat -> CheckedSum := fun n m =>
+  option none (fun (ok : AddFits n m) => some (natAdd n m ok)) (addFits n m)
+
+law def sumBoundary : Path (List CheckedSum)
+  (map (sumIfFits 1) (cons 0 (cons 18446744073709551614 (cons 18446744073709551615 nil))))
+  (cons (some 1) (cons (some 18446744073709551615) (cons none nil))) := refl

@@ -1,0 +1,4 @@
+-- Deliberately underspecified. A count at or below the limit should pass.
+def admits : Nat -> Nat -> Flag := fun n limit => natEq n limit
+
+law def atLimit : Path Flag (admits 10 10) flagYes := refl

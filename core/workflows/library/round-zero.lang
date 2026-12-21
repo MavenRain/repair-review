@@ -1,0 +1,8 @@
+-- A parent round is an unsigned 32-bit round, including at genesis.
+def ParentRound : Type 0 := Fin 4294967296
+def parentRound : ParentRound -> ParentRound := fun r =>
+  flagIf (natEq (finValue 4294967296 r) 0) 0 (finAdd 4294967296 r 4294967295)
+
+law def parentBoundary : Path (List ParentRound)
+  (map parentRound (cons 0 (cons 1 (cons 2 (cons 4294967295 nil)))))
+  (cons 0 (cons 0 (cons 1 (cons 4294967294 nil)))) := refl

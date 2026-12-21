@@ -1,0 +1,36 @@
+-- Proposals start from a reproducible named failure. A unique passing edit
+-- can be exported only if the remainder of the search was conclusive.
+def CandidateResult : Type 0 := Option Flag
+def promising : CandidateResult := some flagYes
+def refutedEdit : CandidateResult := some flagNo
+def openEdit : CandidateResult := none
+def CandidateCount : Type 0 := Option (Fin 3)
+def candidateResult : Trial -> CandidateResult := fun trial =>
+  option openEdit (fun ok => flagIf ok openEdit (repeatResult (second trial)))
+    (repeatResult (first trial))
+def addCandidate : CandidateResult -> CandidateCount -> CandidateCount := fun result rest =>
+  option none (fun ok =>
+    flagIf ok (option none (fun n =>
+      some (flagIf (natEq (finValue 3 n) 0) 1 2)) rest) rest) result
+
+def countCandidates : List CandidateResult -> CandidateCount := fun xs =>
+  fold addCandidate (some 0) xs
+
+law def candidateEvidence : Path (List CandidateResult)
+  (map candidateResult
+    (cons (pair failedTwice passedTwice)
+    (cons (pair failedTwice failedTwice)
+    (cons (pair failedTwice missingCheck)
+    (cons (pair failedTwice disagreement)
+    (cons (pair passedTwice passedTwice)
+    (cons (pair missingCheck passedTwice) nil)))))))
+  (cons promising (cons refutedEdit (cons openEdit (cons openEdit
+    (cons openEdit (cons openEdit nil)))))) := refl
+
+law def requireUnique : Path (List CandidateCount)
+  (map countCandidates
+    (cons (cons refutedEdit nil)
+    (cons (cons promising (cons refutedEdit nil))
+    (cons (cons promising (cons promising (cons promising nil)))
+    (cons (cons promising (cons openEdit nil)) nil)))))
+  (cons (some 0) (cons (some 1) (cons (some 2) (cons none nil)))) := refl

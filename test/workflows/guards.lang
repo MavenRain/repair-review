@@ -1,0 +1,7 @@
+-- Neither the comment cmpGt nor the claims are eligible for mutation.
+def leftGate : CmpOp := cmpLe
+def rightGate : CmpOp := cmpLe
+
+def gateReadings : Type 0 := Prod CmpOp CmpOp
+law def requiredGates : Path gateReadings (pair leftGate rightGate)
+  (pair cmpLe cmpLe) := refl

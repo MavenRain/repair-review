@@ -1,0 +1,18 @@
+-- A descending traversal includes the positive lower endpoint exactly once.
+def VisitHeight : Type 0 := Fin 4294967296
+def VisitDecisions : Type 0 := Prod Flag Flag
+def visitDecisions : VisitHeight -> VisitHeight -> VisitDecisions :=
+  fun limit n =>
+    pair (flagIf (natEq (finValue 4294967296 n) 0) flagNo
+                 (natLe (finValue 4294967296 limit) (finValue 4294967296 n)))
+         (flagIf (natLe (finValue 4294967296 n) 1) flagNo
+           (flagIf (natLe (finValue 4294967296 n) (finValue 4294967296 limit))
+             flagNo flagYes))
+
+law def visitBoundary : Path (Prod (List VisitDecisions) (List VisitDecisions))
+  (pair (cons (visitDecisions 3 2) (map (visitDecisions 2) (cons 1 (cons 2 (cons 3 nil)))))
+        (map (visitDecisions 0) (cons 0 (cons 1 (cons 2 nil)))))
+  (pair (cons (pair flagNo flagNo) (cons (pair flagNo flagNo)
+          (cons (pair flagYes flagNo) (cons (pair flagYes flagYes) nil))))
+        (cons (pair flagNo flagNo) (cons (pair flagYes flagNo)
+          (cons (pair flagYes flagYes) nil)))) := refl
