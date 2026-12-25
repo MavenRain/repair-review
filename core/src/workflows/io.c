@@ -174,6 +174,22 @@ static int self_path(const char *name, char *out) {
   }
   return 0;
 }
+
+/* Refuse a relative base, and one too long to leave room for the files
+   inside: macOS allows 1024 bytes for a whole path. Never shorten a base. */
+static int work_folder(const char *base) {
+  static const char name[] = "/repair-workflow-XXXXXXXX";
+  size_t n = base && *base == '/' ? strlen(base) : 0;
+  if (!n) return 0;
+  while (n && base[n - 1] == '/') --n;
+  if (n > 512) return 0;
+  memcpy(directory, base, n);
+  memcpy(directory + n, name, sizeof name);
+  if (mkdtemp(directory)) return 1;
+  directory[0] = 0;
+  return 0;
+}
+
 int setup(Session *s, const char *argv0) {
   char bin[PATH_CAP], *slash;
   if (!self_path(argv0, bin) || !(slash = strrchr(bin, '/'))) return 0;
@@ -182,8 +198,7 @@ int setup(Session *s, const char *argv0) {
   snprintf(s->runner, PATH_CAP, "%s/repair-runner", bin);
   snprintf(s->checker, PATH_CAP, "%s/langc", bin);
   if (access(s->runner, X_OK) || access(s->checker, X_OK)) return 0;
-  strcpy(directory, "/tmp/repair-workflow-XXXXXXXX");
-  if (!mkdtemp(directory)) { directory[0] = 0; return 0; }
+  if (!work_folder(getenv("TMPDIR")) && !work_folder("/tmp")) return 0;
   strcpy(s->scratch, directory);
   return atexit(cleanup) == 0;
 }

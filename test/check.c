@@ -44,6 +44,7 @@ static int review_cases(const char *directory) {
   Buffer diff;
   Json *index, *j, *review;
   unsigned k;
+  int ready;
   snprintf(program, sizeof program, "%s/repair-review", root);
   snprintf(packet, sizeof packet, "%s/review.json", directory);
   index = mcp_field(call(pin, 0), "index");
@@ -65,8 +66,9 @@ static int review_cases(const char *directory) {
       if (!mcp_string(mcp_field(j, "status"), "incomplete") || !count(j, "attempted", 0)) return 0;
     } else if (j) return 0;
   }
+  ready = parley_packet(packet, stamp, diff.data, CONFIRMED);
   release(&diff);
-  return 1;
+  return ready && uses_tmpdir(check, 0);
 }
 
 /* Keep the temporary repository beneath build. Its index has a valid law.
